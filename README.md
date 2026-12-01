@@ -1,8 +1,5 @@
 # Stoatx
 
-> [!WARNING]
-> This project is no longer maintained. The stoatx and @stoatx/* packages are deprecated on npm. Feel free to fork it; the code stays available here.
-
 A high-performance, fully-typed, and memory-efficient toolkit for building on the Stoat platform: bots, and clients for user accounts that run in Node.js or the browser.
 
 The Stoatx ecosystem is designed with flexibility in mind. Whether you prefer a highly organized, decorator-based framework inspired by `discordx`, or a lean, object-oriented client wrapper inspired by `discord.js`, Stoatx provides the tools you need to scale.
