@@ -1,0 +1,13 @@
+.row {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+}
+
+.row:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+}

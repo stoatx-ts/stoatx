@@ -8,6 +8,10 @@ sidebar_position: 6
 
 Besides bots, `@stoatx/client` can log in to a regular user account. This is what you need to build your own Stoat client, for example a web app where people log in with their email and password.
 
+:::tip Example app
+For everything in this guide working together, see the [example client](https://github.com/stoatx-ts/stoatx/tree/main/apps/example-client): logging in with two-factor authentication, servers, channels, messages, friends, invites and settings, built with React and Mantine. Run it locally with your own account.
+:::
+
 :::warning
 User-account support is new. Signing up, logging in, sessions, onboarding, account management, two-factor authentication, settings sync, unreads, typing, friends, blocking, DMs, groups, creating servers and invites all work, but expect rough edges.
 :::

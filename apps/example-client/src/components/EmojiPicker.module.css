@@ -1,0 +1,19 @@
+.emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-size: 22px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.emoji:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.emoji img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}

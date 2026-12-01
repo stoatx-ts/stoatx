@@ -1,0 +1,26 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--mantine-color-default);
+}
+
+.chip:not(:disabled):hover {
+  border-color: var(--mantine-color-dimmed);
+}
+
+/* The user's own reaction. */
+.chip[data-mine] {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
+}
+
+.chip img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
