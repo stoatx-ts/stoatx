@@ -3,6 +3,7 @@ import { IconHome } from "@tabler/icons-react";
 import { useParams } from "react-router";
 import { RailButton } from "../../components/RailButton";
 import { getDirectUnreads, getServers, SERVER_LIST_EVENTS } from "../../stoat/channels";
+import { isServerMuted, serverMentions, serverUnread } from "../../stoat/notifications";
 import { useClientVersion } from "../../stoat/useClientVersion";
 import { paths } from "../../routes";
 
@@ -32,8 +33,10 @@ export function ServerRail() {
             label={server.name}
             to={paths.server(server.id)}
             active={server.id === serverId}
-            unread={server.unread}
-            mentionCount={server.mentionCount}
+            // With mutes and hidden channels applied, unlike server.unread and server.mentionCount.
+            unread={serverUnread(server)}
+            mentionCount={serverMentions(server)}
+            muted={isServerMuted(server.id)}
             imageUrl={server.icon?.previewURL ?? null}
           />
         ))}

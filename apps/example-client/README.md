@@ -4,7 +4,7 @@ An example Stoat client for user accounts, built with [React](https://react.dev)
 
 It shows how the pieces from the guides fit together in a real app. It isn't hosted anywhere: to try it, run it on your own machine and log in with your own account.
 
-> **Work in progress.** So far it covers logging in, the main layout with unread markers, reading and sending messages, friends, profiles, invites and settings. Message actions (reply, edit, react) and muted servers come next.
+> **Work in progress.** So far it covers logging in, the main layout with unread markers, reading and sending messages, friends, profiles, invites, settings, mutes and permissions. Message actions (reply, edit, react) come next.
 
 ## What it shows
 
@@ -15,6 +15,8 @@ It shows how the pieces from the guides fit together in a real app. It isn't hos
 - **Logging out**, including being logged out from another device.
 - **The main layout**: a server rail, a sidebar with each server's channels (grouped by category) or your DMs and groups, and a header with the open channel. On small screens the sidebar folds behind a menu button.
 - **Unread markers and mention badges** on servers, channels, DMs and the Home button, kept up to date as messages arrive and are read, also on your other devices.
+- **Mutes** from the official client's `notifications` setting: a muted channel shows no unread marker and its mentions don't count, and a muted server hides its unread marker but keeps its mention badge, like in the official client.
+- **Permissions**: channels you can't view are left out of the sidebar and the unread counts, and the composer is replaced by a note where you can't send (and has no attach button where you can't upload).
 - **Server order** from the official client's synced settings (`ordering` and `server-folders`), so servers appear in the order you arranged them there, also when you rearrange them. Servers in a folder are shown where the folder is; folders themselves aren't drawn.
 - **Server subscriptions**: the server on screen is subscribed to, and renewed, so its presence and member updates keep arriving.
 - **Messages**: the latest page loads when a channel opens and older pages as you scroll up, in a virtualized list (react-virtuoso) that stays at the bottom as messages arrive. Messages are grouped by author, with day dividers, replies, mentions shown as names, role colours (gradients included), system messages ("Alice joined"), images and files. Images and avatars use the CDN's smaller previews, and images reserve their space before they load, so the list doesn't jump.
@@ -86,6 +88,7 @@ The code is split so the client usage is easy to find. To learn `@stoatx/client`
 | `src/stoat/typing.ts`                      | Sending typing indicators while the user types, and who else is typing                                                                           | [Typing indicators](https://stoatx-ts.github.io/stoatx/guide/user-accounts#typing-indicators)                    |
 | `src/stoat/settings.ts` | Synced settings: the server order and folders the official client saves, and this app's theme                                   |
 | `src/stoat/users.ts` | Users as plain values (name, avatar, presence), the friend lists, and opening DMs                                               |
+| `src/stoat/notifications.ts` | Mutes from the official client's settings, and unread markers with mutes and hidden channels applied                            |
 | `src/routes.ts`                            | The app's URLs                                                                                                                                   |                                                                                                                  |
 | `src/features/auth/RequireAuthStatus.tsx`  | Shows each route only in its login state, and redirects otherwise                                                                                |                                                                                                                  |
 | `src/features/auth/LoginPage.tsx`          | The login page: `PasswordStep.tsx`, then `MfaStep.tsx` if the account has two-factor authentication                                              | [Logging in](https://stoatx-ts.github.io/stoatx/guide/user-accounts#logging-in-with-an-email-and-password)       |
@@ -124,7 +127,6 @@ Nothing in the layout keeps its own copy of the client's data. Each part re-rend
 ### Known gaps
 
 - Messages are shown as plain text: no Markdown, embeds or reactions yet.
-- `@stoatx/client` doesn't calculate permissions yet, so the sidebar lists every channel the instance sends, without checking whether you can view it.
 
 ## How logging in works
 

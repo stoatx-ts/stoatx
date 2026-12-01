@@ -13,17 +13,19 @@ interface RailButtonProps {
   imageUrl?: string | null;
   /** Shown instead of an image or initials, e.g. for the Home button. */
   icon?: ReactNode;
+  /** Dimmed, with "Muted" in the tooltip. */
+  muted?: boolean;
 }
 
 /**
  * A round button in the server rail. A pill on the left marks unread messages (or the selected
  * entry), and a red badge counts mentions.
  */
-export function RailButton({ label, to, active, unread, mentionCount, imageUrl, icon }: RailButtonProps) {
+export function RailButton({ label, to, active, unread, mentionCount, imageUrl, icon, muted }: RailButtonProps) {
   return (
     <Box className={classes.root} data-active={active || undefined} data-unread={unread || undefined}>
       <span className={classes.pill} />
-      <Tooltip label={label} position="right" withArrow>
+      <Tooltip label={muted ? `${label} · Muted` : label} position="right" withArrow>
         <UnstyledButton component={Link} to={to} aria-label={label} aria-current={active ? "page" : undefined}>
           <Indicator
             disabled={mentionCount === 0}
@@ -42,6 +44,7 @@ export function RailButton({ label, to, active, unread, mentionCount, imageUrl, 
               radius={active ? "md" : "xl"}
               variant={active ? "filled" : "light"}
               className={classes.avatar}
+              opacity={muted && !active ? 0.5 : 1}
             >
               {icon}
             </Avatar>

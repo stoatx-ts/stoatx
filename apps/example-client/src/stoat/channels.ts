@@ -1,5 +1,6 @@
 import { DMChannel, GroupChannel, TextChannel, VoiceChannel, type BaseChannel, type Server } from "@stoatx/client";
 import { client } from "./client";
+import { canView, channelMentions, channelUnread } from "./notifications";
 import { getServerListLayout, type ServerFolder } from "./settings";
 import type { ClientEventName } from "./watch";
 
@@ -8,24 +9,38 @@ import type { ClientEventName } from "./watch";
  * them during render, in a component that re-renders on the events listed below.
  */
 
-/** Events that change unread dots and mention badges. */
-export const UNREAD_EVENTS: ClientEventName[] = ["messageCreate", "channelAck"];
+/** Events that change unread dots and mention badges. `settingsUpdate`: muting or unmuting. */
+export const UNREAD_EVENTS: ClientEventName[] = ["messageCreate", "channelAck", "settingsUpdate"];
+
+/**
+ * Events that change what the user can see: channel overrides, roles, and the user's own roles
+ * or timeout. (`channelUpdate` and `serverUpdate` are in the lists below already.)
+ */
+export const PERMISSION_EVENTS: ClientEventName[] = [
+  "serverRoleCreate",
+  "serverRoleUpdate",
+  "serverRoleDelete",
+  "serverRoleRanksUpdate",
+  "serverMemberUpdate",
+];
 
 /** Events that change the server list. `settingsUpdate`: the user reordered it on another device. */
 export const SERVER_LIST_EVENTS: ClientEventName[] = [
   "serverCreate",
   "serverUpdate",
   "serverDelete",
-  "settingsUpdate",
+  "channelUpdate",
+  ...PERMISSION_EVENTS,
   ...UNREAD_EVENTS,
 ];
 
-/** Events that change a server's channel list: channels, categories, unreads. */
+/** Events that change a server's channel list: channels, categories, what's visible, unreads. */
 export const SERVER_CHANNEL_EVENTS: ClientEventName[] = [
   "channelCreate",
   "channelUpdate",
   "channelDelete",
   "serverUpdate",
+  ...PERMISSION_EVENTS,
   ...UNREAD_EVENTS,
 ];
 
@@ -147,7 +162,9 @@ export interface ChannelSection {
 export function getServerSections(server: Server): ChannelSection[] {
   const channels = server.channelIds
     .map((id) => client.channels.cache.get(id))
-    .filter((channel): channel is TextChannel => channel instanceof TextChannel);
+    .filter((channel): channel is TextChannel => channel instanceof TextChannel)
+    // Channels the user can't view are left out, like in the official client.
+    .filter(canView);
   const byId = new Map(channels.map((channel) => [channel.id, channel]));
 
   const inCategory = new Set<string>();
@@ -203,7 +220,7 @@ export function getDirectChannels(): BaseChannel[] {
 export function getDirectUnreads(): { unread: boolean; mentionCount: number } {
   const channels = getDirectChannels();
   return {
-    unread: channels.some((channel) => channel.unread),
-    mentionCount: channels.reduce((total, channel) => total + channel.mentionCount, 0),
+    unread: channels.some(channelUnread),
+    mentionCount: channels.reduce((total, channel) => total + channelMentions(channel), 0),
   };
 }

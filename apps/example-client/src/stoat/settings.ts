@@ -1,4 +1,5 @@
 import { client } from "./client";
+import { NOTIFICATIONS_KEY } from "./notifications";
 
 /**
  * Synced settings this app reads. These keys are written by the official Stoat client, so the
@@ -43,7 +44,9 @@ export interface ServerListLayout {
  * `ready=user_settings[...]`, doesn't work on current Stoat instances.)
  */
 export async function loadSyncedSettings(): Promise<void> {
-  const missing = [ORDERING_KEY, FOLDERS_KEY, APPEARANCE_KEY].filter((key) => !client.settings.cache.has(key));
+  const missing = [ORDERING_KEY, FOLDERS_KEY, APPEARANCE_KEY, NOTIFICATIONS_KEY].filter(
+    (key) => !client.settings.cache.has(key),
+  );
   if (missing.length === 0) return;
   try {
     await client.settings.fetch(missing);

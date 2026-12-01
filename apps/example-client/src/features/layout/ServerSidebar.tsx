@@ -5,6 +5,7 @@ import { SidebarHeader } from "../../components/SidebarHeader";
 import { SidebarSection } from "../../components/SidebarSection";
 import { describeChannel, getServerSections, SERVER_CHANNEL_EVENTS } from "../../stoat/channels";
 import { client } from "../../stoat/client";
+import { channelMentions, channelUnread, isChannelMuted } from "../../stoat/notifications";
 import { useClientVersion } from "../../stoat/useClientVersion";
 import { useServerSubscription } from "../../stoat/useServerSubscription";
 import { paths } from "../../routes";
@@ -42,8 +43,9 @@ export function ServerSidebar({ serverId, onClose }: { serverId: string; onClose
                     kind={summary.kind}
                     to={paths.server(server.id, channel.id)}
                     active={channel.id === channelId}
-                    unread={channel.unread}
-                    mentionCount={channel.mentionCount}
+                    unread={channelUnread(channel)}
+                    mentionCount={channelMentions(channel)}
+                    muted={isChannelMuted(channel.id)}
                   />
                 );
               })}

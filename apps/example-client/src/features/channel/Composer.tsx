@@ -12,7 +12,16 @@ import { useTypingNotifier } from "../../stoat/typing";
  * Writing and sending a message: Enter sends, Shift+Enter adds a line. Files can be attached with
  * the paperclip, pasted, or dropped anywhere on the page.
  */
-export function Composer({ channel, placeholder }: { channel: BaseChannel; placeholder: string }) {
+interface ComposerProps {
+  channel: BaseChannel;
+  placeholder: string;
+  /** Without permission to send, the composer is replaced by a note. */
+  canSend: boolean;
+  /** Without permission to upload, files can't be attached, pasted or dropped. */
+  canUpload: boolean;
+}
+
+export function Composer({ channel, placeholder, canSend, canUpload }: ComposerProps) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
@@ -55,14 +64,22 @@ export function Composer({ channel, placeholder }: { channel: BaseChannel; place
 
   function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const pasted = [...event.clipboardData.files];
-    if (pasted.length === 0) return; // Plain text: let the textarea handle it.
+    if (pasted.length === 0 || !canUpload) return; // Plain text: let the textarea handle it.
     event.preventDefault();
     addFiles(pasted);
   }
 
+  if (!canSend) {
+    return (
+      <Paper withBorder p="sm" c="dimmed">
+        <Text size="sm">You don't have permission to send messages here.</Text>
+      </Paper>
+    );
+  }
+
   return (
     <Stack gap={6}>
-      <Dropzone.FullScreen onDrop={addFiles} activateOnClick={false}>
+      <Dropzone.FullScreen onDrop={addFiles} activateOnClick={false} disabled={!canUpload}>
         <Stack align="center" justify="center" mih={200} gap="xs">
           <IconUpload size={48} stroke={1.5} />
           <Text size="lg">Drop files to attach them</Text>
@@ -103,13 +120,15 @@ export function Composer({ channel, placeholder }: { channel: BaseChannel; place
         onPaste={onPaste}
         onBlur={typing.stop}
         leftSection={
-          <FileButton onChange={addFiles} multiple>
-            {(props) => (
-              <ActionIcon {...props} variant="subtle" color="gray" aria-label="Attach files">
-                <IconPaperclip size={18} />
-              </ActionIcon>
-            )}
-          </FileButton>
+          canUpload ? (
+            <FileButton onChange={addFiles} multiple>
+              {(props) => (
+                <ActionIcon {...props} variant="subtle" color="gray" aria-label="Attach files">
+                  <IconPaperclip size={18} />
+                </ActionIcon>
+              )}
+            </FileButton>
+          ) : null
         }
         leftSectionPointerEvents="all"
         rightSection={

@@ -6,6 +6,7 @@ import { SidebarHeader } from "../../components/SidebarHeader";
 import { SidebarSection } from "../../components/SidebarSection";
 import { describeChannel, DIRECT_CHANNEL_EVENTS, getDirectChannels } from "../../stoat/channels";
 import { client } from "../../stoat/client";
+import { channelMentions, channelUnread, isChannelMuted } from "../../stoat/notifications";
 import { useClientVersion } from "../../stoat/useClientVersion";
 import { paths } from "../../routes";
 import { HEADER_HEIGHT } from "./constants";
@@ -54,8 +55,9 @@ export function HomeSidebar({ onClose }: { onClose: () => void }) {
                   avatarUrl={summary.iconUrl}
                   to={paths.direct(channel.id)}
                   active={channel.id === channelId}
-                  unread={channel.unread}
-                  mentionCount={channel.mentionCount}
+                  unread={channelUnread(channel)}
+                  mentionCount={channelMentions(channel)}
+                  muted={isChannelMuted(channel.id)}
                 />
               );
             })}

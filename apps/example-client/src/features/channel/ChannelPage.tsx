@@ -2,7 +2,8 @@ import { Box, EmptyState, Stack } from "@mantine/core";
 import { Navigate, useParams } from "react-router";
 import { TextChannel } from "@stoatx/client";
 import { ChannelIcon } from "../../components/ChannelIcon";
-import { describeChannel, isDirectChannel } from "../../stoat/channels";
+import { describeChannel, isDirectChannel, PERMISSION_EVENTS } from "../../stoat/channels";
+import { canView } from "../../stoat/notifications";
 import { client } from "../../stoat/client";
 import { useClientVersion } from "../../stoat/useClientVersion";
 import { paths } from "../../routes";
@@ -17,15 +18,17 @@ import { TypingLine } from "./TypingLine";
 export function ChannelPage() {
   // `channelDelete` and `serverDelete`: leave the page when the channel goes away, e.g. after
   // being kicked or the channel being deleted. `ready` and `logout` are always included.
-  useClientVersion(["channelUpdate", "channelDelete", "serverDelete", "userUpdate"]);
+  // PERMISSION_EVENTS: losing access to the channel (or the right to post) while it's open.
+  useClientVersion(["channelUpdate", "channelDelete", "serverDelete", "userUpdate", ...PERMISSION_EVENTS]);
   const { serverId, channelId } = useParams();
   const channel = channelId ? client.channels.cache.get(channelId) : undefined;
 
-  // The URL might point to a channel that's gone, or that doesn't belong where the URL says.
+  // The URL might point to a channel that's gone, that doesn't belong where the URL says, or that
+  // the user can't view (e.g. after losing a role while it's open).
   const belongs = serverId
     ? channel instanceof TextChannel && channel.serverId === serverId
     : channel !== undefined && isDirectChannel(channel);
-  if (!channel || !belongs) {
+  if (!channel || !belongs || !canView(channel)) {
     return (
       <Navigate to={serverId && client.servers.cache.has(serverId) ? paths.server(serverId) : paths.home()} replace />
     );
@@ -65,7 +68,13 @@ export function ChannelPage() {
       />
       <Box px="md" pb="md">
         <TypingLine channel={channel} />
-        <Composer key={channel.id} channel={channel} placeholder={placeholder} />
+        <Composer
+          key={channel.id}
+          channel={channel}
+          placeholder={placeholder}
+          canSend={channel.permissions.has("SendMessage")}
+          canUpload={channel.permissions.has("UploadFiles")}
+        />
       </Box>
     </Stack>
   );

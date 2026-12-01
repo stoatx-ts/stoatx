@@ -11,10 +11,12 @@ interface ChannelLinkProps {
   mentionCount: number;
   /** For DMs and groups: shown instead of the channel symbol. */
   avatarUrl?: string | null;
+  /** Dimmed further, and never bold. */
+  muted?: boolean;
 }
 
 /** A channel in the sidebar: bold when unread, with a badge counting mentions. */
-export function ChannelLink({ label, kind, to, active, unread, mentionCount, avatarUrl }: ChannelLinkProps) {
+export function ChannelLink({ label, kind, to, active, unread, mentionCount, avatarUrl, muted }: ChannelLinkProps) {
   const withAvatar = kind === "dm" || kind === "group";
   return (
     <NavLink
@@ -25,6 +27,7 @@ export function ChannelLink({ label, kind, to, active, unread, mentionCount, ava
       noWrap
       c={active || unread ? "bright" : "dimmed"}
       fw={unread ? 700 : 500}
+      opacity={muted && !active ? 0.5 : 1}
       leftSection={
         withAvatar ? (
           <Avatar src={avatarUrl ?? null} name={label} color="initials" size={28} />
