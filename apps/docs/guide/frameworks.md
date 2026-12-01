@@ -10,6 +10,10 @@ sidebar_position: 7
 
 It assumes you're building a client for user accounts. See [User Accounts](./user-accounts.md) for logging in and [Browsers and Other Runtimes](./browsers-and-runtimes.md) for bundler setup.
 
+:::tip Example app
+The repository has a [full example client](https://github.com/stoatx-ts/stoatx/tree/main/apps/example-client) built with React and Mantine, using the helper and hook from this guide. It isn't hosted: run it locally with your own account to see everything below working together.
+:::
+
 ## How the client's data changes
 
 Three things to know:

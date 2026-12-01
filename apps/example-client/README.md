@@ -4,32 +4,57 @@ An example Stoat client for user accounts, built with [React](https://react.dev)
 
 It shows how the pieces from the guides fit together in a real app. It isn't hosted anywhere: to try it, run it on your own machine and log in with your own account.
 
-> **Work in progress.** It covers logging in, the main layout with unread markers, reading and sending messages with replies, reactions, editing and pins, friends, profiles, invites, settings, mutes and permissions.
+## Screenshots
+
+The app with made-up data: the people, servers and messages below don't exist.
+
+![A server's #general channel: the server list with unread and mention badges, channels grouped by category, and messages with a reply, reactions, an image and the hover toolbar](screenshots/chat.png)
+
+![The friends list with a profile open, showing the user's status, about me, mutual server and friends, and buttons to message, remove or block them](screenshots/friends.png)
+
+![The login screen](screenshots/login.png)
 
 ## What it shows
+
+### Accounts
 
 - **Logging in** with an email and password, with a second step for accounts with two-factor authentication (authenticator app, recovery code or password).
 - **Onboarding**: new accounts pick a username before they can connect.
 - **Staying logged in**: the session is saved, and the next visit logs straight back in.
 - **Waiting for `ready`**: a loading screen until the client's caches are filled.
 - **Logging out**, including being logged out from another device.
+- **Policy changes**: when Stoat updates its terms, a prompt to acknowledge them.
+
+### Layout and unreads
+
 - **The main layout**: a server rail, a sidebar with each server's channels (grouped by category) or your DMs and groups, and a header with the open channel. On small screens the sidebar folds behind a menu button.
+- **The URL as the selection**: `/servers/:serverId/:channelId` and `/channels/@me/:channelId`, so links and the back button work, and leaving a server or losing a channel sends you somewhere sensible.
+- **Server order** from the official client's synced settings (`ordering` and `server-folders`), so servers appear in the order you arranged them there, also when you rearrange them. Servers in a folder are shown where the folder is; folders themselves aren't drawn.
 - **Unread markers and mention badges** on servers, channels, DMs and the Home button, kept up to date as messages arrive and are read, also on your other devices.
 - **Mutes** from the official client's `notifications` setting: a muted channel shows no unread marker and its mentions don't count, and a muted server hides its unread marker but keeps its mention badge, like in the official client.
 - **Permissions**: channels you can't view are left out of the sidebar and the unread counts, and the composer is replaced by a note where you can't send (and has no attach button where you can't upload).
-- **Server order** from the official client's synced settings (`ordering` and `server-folders`), so servers appear in the order you arranged them there, also when you rearrange them. Servers in a folder are shown where the folder is; folders themselves aren't drawn.
 - **Server subscriptions**: the server on screen is subscribed to, and renewed, so its presence and member updates keep arriving.
+
+### Messages
+
 - **Messages**: the latest page loads when a channel opens and older pages as you scroll up, in a virtualized list (react-virtuoso) that stays at the bottom as messages arrive. Messages are grouped by author, with day dividers, replies, mentions shown as names, role colours (gradients included), system messages ("Alice joined"), images and files. Images and avatars use the CDN's smaller previews, and images reserve their space before they load, so the list doesn't jump.
 - **Marking as read**: a channel is acked while its latest messages are on screen and the tab is visible, which clears its unread marker here and on your other devices.
 - **Sending**: Enter sends and Shift+Enter adds a line. Files can be attached with the paperclip, pasted, or dropped anywhere on the page. A failed send gives the message back.
 - **Message actions** on hover: react, reply (with or without a mention), edit in place, pin and delete. Each only shows when your permissions allow it, and reactions under a message can be clicked to add or remove yours.
 - **Typing indicators**, both ways: you show as typing while you type, and "Alice is typing…" shows above the composer.
+
+### People
+
 - **Friends**: online and all friends, incoming and sent requests, blocked users, and adding friends by username. The lists update as things change, also from the other side.
 - **Profiles**: clicking a name or avatar opens the user's profile, with their "about me", mutual servers and friends, and buttons to message, add, remove or block them.
 - **Invite links** (`/invite/:code`): a preview of the server or group, which works before logging in, then joining it. Logging in from there comes back to the invite.
+
+### Settings
+
 - **Settings**: the theme, saved as a synced setting under the app's own key so it follows you to your other devices, and the devices you're logged in on, which you can log out.
-- **Policy changes**: when Stoat updates its terms, a prompt to acknowledge them.
-- **The URL as the selection**: `/servers/:serverId/:channelId` and `/channels/@me/:channelId`, so links and the back button work, and leaving a server or losing a channel sends you somewhere sensible.
+
+### Patterns
+
 - **Reacting to client events** in React, with the `watchClient` helper and `useClientVersion` hook from the [UI Frameworks guide](https://stoatx-ts.github.io/stoatx/guide/frameworks).
 
 ## Running it

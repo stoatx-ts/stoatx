@@ -33,6 +33,8 @@ export const UserAvatar = forwardRef<HTMLDivElement, UserAvatarProps>(function U
       size={Math.max(10, Math.round(size / 4))}
       offset={Math.round(size / 7)}
       position="bottom-end"
+      // Sized to the avatar, not its container, so the dot stays on the avatar's corner.
+      inline
       withBorder
       aria-label={label}
     >
