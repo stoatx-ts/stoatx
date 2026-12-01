@@ -4,13 +4,16 @@ import { OnboardingPage } from "./features/auth/OnboardingPage";
 import { RequireAuthStatus } from "./features/auth/RequireAuthStatus";
 import { ChannelPage } from "./features/channel/ChannelPage";
 import { ServerIndexPage } from "./features/channel/ServerIndexPage";
-import { HomePage } from "./features/home/HomePage";
+import { FriendsPage } from "./features/friends/FriendsPage";
+import { InvitePage } from "./features/invite/InvitePage";
 import { MainLayout } from "./features/layout/MainLayout";
 import { paths } from "./routes";
 
 export function App() {
   return (
     <Routes>
+      {/* Outside the login guards: the preview works for anyone, joining asks to log in. */}
+      <Route path="/invite/:code" element={<InvitePage />} />
       <Route
         path="/login"
         element={
@@ -35,7 +38,7 @@ export function App() {
           </RequireAuthStatus>
         }
       >
-        <Route path="/channels/@me" element={<HomePage />} />
+        <Route path="/channels/@me" element={<FriendsPage />} />
         <Route path="/channels/@me/:channelId" element={<ChannelPage />} />
         <Route path="/servers/:serverId" element={<ServerIndexPage />} />
         <Route path="/servers/:serverId/:channelId" element={<ChannelPage />} />

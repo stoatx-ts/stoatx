@@ -4,7 +4,7 @@ An example Stoat client for user accounts, built with [React](https://react.dev)
 
 It shows how the pieces from the guides fit together in a real app. It isn't hosted anywhere: to try it, run it on your own machine and log in with your own account.
 
-> **Work in progress.** So far it covers logging in, the main layout with unread markers, and reading and sending messages. Friends, invites and settings come next.
+> **Work in progress.** So far it covers logging in, the main layout with unread markers, reading and sending messages, friends, profiles, invites and settings. Message actions (reply, edit, react) and muted servers come next.
 
 ## What it shows
 
@@ -21,6 +21,11 @@ It shows how the pieces from the guides fit together in a real app. It isn't hos
 - **Marking as read**: a channel is acked while its latest messages are on screen and the tab is visible, which clears its unread marker here and on your other devices.
 - **Sending**: Enter sends and Shift+Enter adds a line. Files can be attached with the paperclip, pasted, or dropped anywhere on the page. A failed send gives the message back.
 - **Typing indicators**, both ways: you show as typing while you type, and "Alice is typing…" shows above the composer.
+- **Friends**: online and all friends, incoming and sent requests, blocked users, and adding friends by username. The lists update as things change, also from the other side.
+- **Profiles**: clicking a name or avatar opens the user's profile, with their "about me", mutual servers and friends, and buttons to message, add, remove or block them.
+- **Invite links** (`/invite/:code`): a preview of the server or group, which works before logging in, then joining it. Logging in from there comes back to the invite.
+- **Settings**: the theme, saved as a synced setting under the app's own key so it follows you to your other devices, and the devices you're logged in on, which you can log out.
+- **Policy changes**: when Stoat updates its terms, a prompt to acknowledge them.
 - **The URL as the selection**: `/servers/:serverId/:channelId` and `/channels/@me/:channelId`, so links and the back button work, and leaving a server or losing a channel sends you somewhere sensible.
 - **Reacting to client events** in React, with the `watchClient` helper and `useClientVersion` hook from the [UI Frameworks guide](https://stoatx-ts.github.io/stoatx/guide/frameworks).
 
@@ -79,7 +84,8 @@ The code is split so the client usage is easy to find. To learn `@stoatx/client`
 | `src/stoat/messages.ts`                    | Messages as plain values for the list (author, colour, mentions, replies, attachments), and sending with files                                   | [Uploading files](https://stoatx-ts.github.io/stoatx/guide/browsers-and-runtimes#uploading-files-from-the-page)  |
 | `src/stoat/useAckWhileViewing.ts`          | Marks the open channel as read while its latest messages are on screen                                                                           | [Unread messages](https://stoatx-ts.github.io/stoatx/guide/user-accounts#unread-messages)                        |
 | `src/stoat/typing.ts`                      | Sending typing indicators while the user types, and who else is typing                                                                           | [Typing indicators](https://stoatx-ts.github.io/stoatx/guide/user-accounts#typing-indicators)                    |
-| `src/stoat/settings.ts`                    | Reads synced settings the official client writes: the server order and folders                                                                   | [Synced settings](https://stoatx-ts.github.io/stoatx/guide/user-accounts#synced-settings)                        |
+| `src/stoat/settings.ts` | Synced settings: the server order and folders the official client saves, and this app's theme                                   |
+| `src/stoat/users.ts` | Users as plain values (name, avatar, presence), the friend lists, and opening DMs                                               |
 | `src/routes.ts`                            | The app's URLs                                                                                                                                   |                                                                                                                  |
 | `src/features/auth/RequireAuthStatus.tsx`  | Shows each route only in its login state, and redirects otherwise                                                                                |                                                                                                                  |
 | `src/features/auth/LoginPage.tsx`          | The login page: `PasswordStep.tsx`, then `MfaStep.tsx` if the account has two-factor authentication                                              | [Logging in](https://stoatx-ts.github.io/stoatx/guide/user-accounts#logging-in-with-an-email-and-password)       |
@@ -89,7 +95,11 @@ The code is split so the client usage is easy to find. To learn `@stoatx/client`
 | `src/features/layout/ServerSidebar.tsx`    | A server's channels, grouped by category                                                                                                         |                                                                                                                  |
 | `src/features/layout/HomeSidebar.tsx`      | Saved Notes, DMs and groups, most recent first                                                                                                   |                                                                                                                  |
 | `src/features/layout/CurrentUser.tsx`      | The logged-in user and the logout button                                                                                                         |                                                                                                                  |
-| `src/features/home/HomePage.tsx`           | Home with nothing open: the logged-in user and some counts                                                                                       |                                                                                                                  |
+| `src/features/friends/FriendsPage.tsx` | Home with nothing open: friends, requests and blocked users, and `AddFriend.tsx`                                                |
+| `src/features/profile/UserPopover.tsx` | A user's profile in a popover, fetched when opened, with actions for your relationship                                          |
+| `src/features/invite/InvitePage.tsx` | Previewing and joining a server or group from an invite link                                                                    |
+| `src/features/settings/SettingsModal.tsx` | The theme and your logged-in devices; `useSyncedColorScheme.ts` applies the synced theme                                        |
+| `src/features/layout/PolicyChangesModal.tsx` | Asks to acknowledge policy changes after connecting                                                                             |
 | `src/features/channel/ChannelPage.tsx`     | An open channel: the message list, who's typing and the composer                                                                                 |                                                                                                                  |
 | `src/features/channel/MessageList.tsx`     | The virtualized message list: paging, following new messages, grouping, "Jump to present"                                                        |                                                                                                                  |
 | `src/features/channel/Composer.tsx`        | Writing and sending, with attachments and typing                                                                                                 |                                                                                                                  |
@@ -106,6 +116,8 @@ Nothing in the layout keeps its own copy of the client's data. Each part re-rend
 | Server sidebar     | `channelCreate`, `channelUpdate`, `channelDelete`, `serverUpdate`, `messageCreate`, `channelAck`   | `server.categories`, `channel.unread`, `channel.mentionCount` |
 | Home sidebar       | The same channel events, plus `channelGroupJoin`, `channelGroupLeave` and `userUpdate`             | DMs and groups, sorted by `lastMessageId`                 |
 | Header, user panel | `serverUpdate`, `channelUpdate`, `userUpdate`                                                      | Names, topics and avatars                                 |
+| Friends, profiles  | `userRelationship`, `userUpdate`                                                                   | The friend lists, `user.relationship`, presence           |
+| Theme              | `settingsUpdate`                                                                                   | The synced colour scheme                                  |
 
 `ready` and `logout` always re-render everything, because they replace or empty the caches.
 

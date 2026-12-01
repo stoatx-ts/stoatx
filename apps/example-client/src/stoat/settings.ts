@@ -16,6 +16,14 @@ const ORDERING_KEY = "ordering";
 /** Server folders: `{ folders: [{ id, name, servers: string[], … }] }`. */
 const FOLDERS_KEY = "server-folders";
 
+/**
+ * This app's own setting: `{ colorScheme }`. Keys are shared with every Stoat client the user
+ * logs in with, so the app's own keys are prefixed.
+ */
+const APPEARANCE_KEY = "example:appearance";
+
+export type ColorSchemeSetting = "light" | "dark" | "auto";
+
 export interface ServerFolder {
   id: string;
   name: string;
@@ -35,7 +43,7 @@ export interface ServerListLayout {
  * `ready=user_settings[...]`, doesn't work on current Stoat instances.)
  */
 export async function loadSyncedSettings(): Promise<void> {
-  const missing = [ORDERING_KEY, FOLDERS_KEY].filter((key) => !client.settings.cache.has(key));
+  const missing = [ORDERING_KEY, FOLDERS_KEY, APPEARANCE_KEY].filter((key) => !client.settings.cache.has(key));
   if (missing.length === 0) return;
   try {
     await client.settings.fetch(missing);
@@ -63,4 +71,15 @@ export function getServerListLayout(): ServerListLayout {
   });
 
   return { sidebar, folders };
+}
+
+/** The colour scheme the user picked on any device, or `null` if they never did. */
+export function getColorScheme(): ColorSchemeSetting | null {
+  const value = client.settings.getJSON<{ colorScheme?: unknown }>(APPEARANCE_KEY)?.colorScheme;
+  return value === "light" || value === "dark" || value === "auto" ? value : null;
+}
+
+/** Saves the colour scheme, so the user's other devices switch too. */
+export async function saveColorScheme(colorScheme: ColorSchemeSetting): Promise<void> {
+  await client.settings.set({ [APPEARANCE_KEY]: { colorScheme } });
 }

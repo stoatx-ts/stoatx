@@ -1,20 +1,22 @@
-import { NavLink, ScrollArea, Stack, Text } from "@mantine/core";
-import { IconHome } from "@tabler/icons-react";
+import { Badge, NavLink, ScrollArea, Stack, Text } from "@mantine/core";
+import { IconUsers } from "@tabler/icons-react";
 import { Link, useParams } from "react-router";
 import { ChannelLink } from "../../components/ChannelLink";
 import { SidebarHeader } from "../../components/SidebarHeader";
 import { SidebarSection } from "../../components/SidebarSection";
 import { describeChannel, DIRECT_CHANNEL_EVENTS, getDirectChannels } from "../../stoat/channels";
+import { client } from "../../stoat/client";
 import { useClientVersion } from "../../stoat/useClientVersion";
 import { paths } from "../../routes";
 import { HEADER_HEIGHT } from "./constants";
 
-/** Home's sidebar: Saved Notes, DMs and groups, most recent first. */
+/** Home's sidebar: the friends page, then Saved Notes, DMs and groups, most recent first. */
 export function HomeSidebar({ onClose }: { onClose: () => void }) {
   // Also re-renders on `messageCreate`, which moves a conversation to the top.
   useClientVersion(DIRECT_CHANNEL_EVENTS);
   const { channelId } = useParams();
   const channels = getDirectChannels();
+  const requests = client.users.incomingFriendRequests.size;
 
   return (
     <>
@@ -25,8 +27,15 @@ export function HomeSidebar({ onClose }: { onClose: () => void }) {
             component={Link}
             to={paths.home()}
             active={!channelId}
-            label="Home"
-            leftSection={<IconHome size={18} stroke={1.75} />}
+            label="Friends"
+            leftSection={<IconUsers size={18} stroke={1.75} />}
+            rightSection={
+              requests > 0 ? (
+                <Badge size="sm" color="red" circle={requests < 10}>
+                  {requests}
+                </Badge>
+              ) : null
+            }
             styles={{ root: { borderRadius: "var(--mantine-radius-md)" } }}
           />
           <SidebarSection title="Conversations">

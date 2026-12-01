@@ -37,6 +37,8 @@ export const DIRECT_CHANNEL_EVENTS: ClientEventName[] = [
   "channelGroupJoin",
   "channelGroupLeave",
   "userUpdate",
+  // The pending friend requests badge.
+  "userRelationship",
   ...UNREAD_EVENTS,
 ];
 

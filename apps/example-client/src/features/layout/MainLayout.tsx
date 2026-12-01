@@ -2,10 +2,12 @@ import { useEffect } from "react";
 import { AppShell, Group, Stack } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { Outlet, useLocation, useParams } from "react-router";
+import { useSyncedColorScheme } from "../settings/useSyncedColorScheme";
 import { HEADER_HEIGHT, NAVBAR_WIDTH } from "./constants";
 import { CurrentUser } from "./CurrentUser";
 import { HomeSidebar } from "./HomeSidebar";
 import { LayoutHeader } from "./LayoutHeader";
+import { PolicyChangesModal } from "./PolicyChangesModal";
 import { ServerRail } from "./ServerRail";
 import { ServerSidebar } from "./ServerSidebar";
 
@@ -22,6 +24,8 @@ export function MainLayout() {
 
   // On small screens, close the menu once something is picked.
   useEffect(close, [pathname, close]);
+  // The theme the user picked on any of their devices.
+  useSyncedColorScheme();
 
   return (
     <AppShell
@@ -30,6 +34,7 @@ export function MainLayout() {
       navbar={{ width: NAVBAR_WIDTH, breakpoint: "sm", collapsed: { mobile: !navbarOpened } }}
       padding={0}
     >
+      <PolicyChangesModal />
       <AppShell.Header>
         <LayoutHeader onOpenNavbar={open} />
       </AppShell.Header>

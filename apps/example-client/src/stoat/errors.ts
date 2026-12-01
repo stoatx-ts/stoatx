@@ -19,6 +19,23 @@ export function describeError(error: unknown): string {
         return "Your session has ended. Log in again.";
       case "MissingPermission":
         return "You don't have permission to do that here.";
+      case "AlreadyFriends":
+        return "You're already friends.";
+      case "AlreadySentRequest":
+        return "You've already sent them a friend request.";
+      case "Blocked":
+        return "You've blocked this user. Unblock them first.";
+      case "BlockedByOther":
+      case "BlockedOther":
+        return "This user has blocked you.";
+      case "TooManyPendingFriendRequests":
+        return "You have too many pending friend requests.";
+      case "NotFound":
+        return "Couldn't find that. Check it and try again.";
+      case "AlreadyInServer":
+        return "You're already in this server.";
+      case "Banned":
+        return "You're banned from this server.";
     }
     if (error.statusCode === 413) return "That's too large to upload.";
     if (error.statusCode === 429) return "Too many attempts. Wait a moment and try again.";

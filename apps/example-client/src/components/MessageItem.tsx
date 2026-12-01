@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Anchor, Avatar, Box, Group, Paper, Text, Tooltip } from "@mantine/core";
 import { IconArrowForwardUp, IconFile, IconInfoCircle } from "@tabler/icons-react";
 import classes from "./MessageItem.module.css";
@@ -30,6 +30,8 @@ interface MessageItemProps {
   message: MessageItemData;
   /** A follow-up from the same author: no avatar or name, just the content. */
   compact: boolean;
+  /** Wraps the author's avatar and name, e.g. to open their profile on click. */
+  wrapAuthor?: (trigger: ReactNode) => ReactNode;
 }
 
 const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -63,7 +65,7 @@ function fitImage({ width, height }: { width: number; height: number }) {
 }
 
 /** One message in the list. */
-export function MessageItem({ message, compact }: MessageItemProps) {
+export function MessageItem({ message, compact, wrapAuthor = (trigger) => trigger }: MessageItemProps) {
   if (message.system !== null) {
     return (
       <Group className={classes.root} gap="sm" wrap="nowrap" c="dimmed" py={4}>
@@ -102,15 +104,19 @@ export function MessageItem({ message, compact }: MessageItemProps) {
           {compact ? (
             <Box className={classes.hoverTime}>{timestamp}</Box>
           ) : (
-            <Avatar src={message.avatarUrl} alt={message.authorName} name={message.authorName} color="initials" />
+            wrapAuthor(
+              <Avatar src={message.avatarUrl} alt={message.authorName} name={message.authorName} color="initials" />,
+            )
           )}
         </Box>
         <Box style={{ flex: 1, minWidth: 0 }}>
           {!compact && (
             <Group gap="xs" wrap="nowrap">
-              <Text fw={600} size="sm" truncate style={nameStyle(message.color)}>
-                {message.authorName}
-              </Text>
+              {wrapAuthor(
+                <Text fw={600} size="sm" truncate style={nameStyle(message.color)}>
+                  {message.authorName}
+                </Text>,
+              )}
               {timestamp}
             </Group>
           )}

@@ -11,6 +11,7 @@ import { loadLatest, loadOlder, useHistory } from "../../stoat/history";
 import { getSortedMessages, MESSAGE_EVENTS, toMessageView, type MessageView } from "../../stoat/messages";
 import { useAckWhileViewing } from "../../stoat/useAckWhileViewing";
 import { useClientVersion } from "../../stoat/useClientVersion";
+import { UserPopover } from "../profile/UserPopover";
 
 /**
  * Virtuoso keeps the scroll position when items are added at the top if the index of the first
@@ -142,7 +143,17 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
           return (
             <>
               {newDay && <DayDivider date={message.createdAt} />}
-              <MessageItem message={message} compact={!newDay && isFollowUp(message, previous)} />
+              <MessageItem
+                message={message}
+                compact={!newDay && isFollowUp(message, previous)}
+                {...(message.profileUserId
+                  ? {
+                      wrapAuthor: (trigger: ReactNode) => (
+                        <UserPopover userId={message.profileUserId!}>{trigger}</UserPopover>
+                      ),
+                    }
+                  : {})}
+              />
             </>
           );
         }}

@@ -50,6 +50,11 @@ export interface AttachmentView {
 export interface MessageView {
   id: string;
   authorId: string;
+  /**
+   * The user whose profile the author's name opens, or `null` when there isn't one to show:
+   * system messages, and webhooks or bridges posting under another name (masquerade).
+   */
+  profileUserId: string | null;
   authorName: string;
   avatarUrl: string | null;
   /**
@@ -167,6 +172,7 @@ export function toMessageView(message: Message): MessageView {
   return {
     id: message.id,
     authorId: message.authorId,
+    profileUserId: message.author && !message.masquerade?.name ? message.authorId : null,
     ...describeAuthor(message),
     createdAt: message.createdAt,
     edited: message.editedAt !== null,
