@@ -88,9 +88,30 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
   const olderCount = anchor.current ? messages.filter((m) => m.id < anchor.current!).length : 0;
   const firstItemIndex = START_INDEX - olderCount;
 
-  // Read in followOutput, which Virtuoso calls with the new data already in place.
-  const latest = useRef(messages);
-  latest.current = messages;
+  // When the newest message changes to one of the user's own, scroll to it even if they're
+  // reading older messages. Read (and cleared) in followOutput.
+  const newestId = useRef<string | undefined>(undefined);
+  const jumpToOwn = useRef(false);
+  const newest = messages.at(-1);
+  if (newest && newest.id !== newestId.current) {
+    if (newestId.current !== undefined && newest.authorId === client.user?.id) jumpToOwn.current = true;
+    newestId.current = newest.id;
+  }
+
+  // Right after the messages load, rows are still settling into their real heights (fonts,
+  // avatars, the composer sizing itself), so the first jump to the end can stop short of it.
+  // Until the user scrolls themselves, keep snapping to the last message whenever the list's
+  // height changes.
+  const settling = useRef(true);
+  const stopSettling = () => {
+    settling.current = false;
+  };
+  useEffect(() => {
+    if (history.status !== "loaded") return;
+    settling.current = true;
+    const timer = setTimeout(stopSettling, 2000);
+    return () => clearTimeout(timer);
+  }, [history.status]);
 
   useAckWhileViewing(channel, history.status === "loaded" && atBottom && visible);
 
@@ -116,7 +137,15 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
   }
 
   return (
-    <Box pos="relative" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+    <Box
+      pos="relative"
+      style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
+      // Any scrolling by the user ends the settling above.
+      onWheel={stopSettling}
+      onTouchMove={stopSettling}
+      onKeyDown={stopSettling}
+      onPointerDown={stopSettling}
+    >
       <Virtuoso<MessageView, ListContext>
         ref={virtuoso}
         style={{ flex: 1 }}
@@ -130,18 +159,32 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
         increaseViewportBy={{ top: 600, bottom: 200 }}
         computeItemKey={(_, message) => message.id}
         // Stick to the bottom as messages arrive, but don't yank the user down while they read
-        // older messages, unless it's their own message.
-        followOutput={(isAtBottom) =>
-          isAtBottom || latest.current.at(-1)?.authorId === client.user?.id ? "smooth" : false
-        }
+        // older messages, unless it's their own message. Virtuoso only asks this when the number
+        // of messages changes, or when autoscrollToBottom() is called below.
+        followOutput={(isAtBottom) => {
+          if (jumpToOwn.current) {
+            jumpToOwn.current = false;
+            return "smooth";
+          }
+          return isAtBottom ? "auto" : false;
+        }}
+        // Heights change without the number of messages changing: rows settling, images, the
+        // composer growing. Stay on the last message through those.
+        totalListHeightChanged={() => {
+          if (settling.current) virtuoso.current?.scrollToIndex({ index: "LAST", align: "end" });
+          else virtuoso.current?.autoscrollToBottom();
+        }}
         atBottomThreshold={64}
         atBottomStateChange={setAtBottom}
         startReached={() => void loadOlder(channel)}
         itemContent={(index, message) => {
           const previous = messages[index - firstItemIndex - 1];
           const newDay = !previous || !isSameDay(previous.createdAt, message.createdAt);
+          // Virtuoso measures this row's element to place everything. `flow-root` keeps the
+          // margins of whatever is inside from leaking out of it, where they wouldn't be measured
+          // and the list would end up a few pixels off.
           return (
-            <>
+            <div style={{ display: "flow-root" }}>
               {newDay && <DayDivider date={message.createdAt} />}
               <MessageItem
                 message={message}
@@ -154,7 +197,7 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
                     }
                   : {})}
               />
-            </>
+            </div>
           );
         }}
       />
