@@ -1,5 +1,28 @@
 .root {
+  position: relative;
   padding: 8px var(--mantine-spacing-md) 2px;
+}
+
+.root[data-editing] {
+  background: var(--mantine-color-default-hover);
+}
+
+/* The hover toolbar. It stays visible while its emoji picker is open (the toolbar is marked with
+   data-picking), so moving the mouse into the picker, which isn't inside the message, doesn't
+   hide the picker's button and send the picker elsewhere. It also stays while a button in it has
+   keyboard focus. Focus from a mouse click doesn't count, or it would stay forever. */
+.toolbar {
+  position: absolute;
+  top: -14px;
+  right: var(--mantine-spacing-md);
+  z-index: 1;
+  display: none;
+}
+
+.root:hover .toolbar,
+.toolbar:has(:focus-visible),
+.toolbar:has([data-picking]) {
+  display: block;
 }
 
 .root[data-compact] {

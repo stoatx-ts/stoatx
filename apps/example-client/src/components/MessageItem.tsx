@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Anchor, Avatar, Box, Group, Paper, Text, Tooltip } from "@mantine/core";
-import { IconArrowForwardUp, IconFile, IconInfoCircle } from "@tabler/icons-react";
+import { IconArrowForwardUp, IconFile, IconInfoCircle, IconPinFilled } from "@tabler/icons-react";
+import { Reactions, type ReactionChip } from "./Reactions";
 import classes from "./MessageItem.module.css";
 
 export interface MessageItemData {
@@ -24,6 +25,8 @@ export interface MessageItemData {
     image: { width: number; height: number } | null;
   }[];
   reply: { authorName: string; text: string } | null;
+  pinned: boolean;
+  reactions: ReactionChip[];
 }
 
 interface MessageItemProps {
@@ -32,6 +35,12 @@ interface MessageItemProps {
   compact: boolean;
   /** Wraps the author's avatar and name, e.g. to open their profile on click. */
   wrapAuthor?: (trigger: ReactNode) => ReactNode;
+  /** The buttons shown on hover (react, reply, edit…). */
+  toolbar?: ReactNode;
+  /** Shown instead of the content while editing. */
+  editor?: ReactNode;
+  /** Adds or removes the user's reaction; leave it out if they can't react. */
+  onToggleReaction?: ((emoji: string) => void) | undefined;
 }
 
 const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -65,10 +74,21 @@ function fitImage({ width, height }: { width: number; height: number }) {
 }
 
 /** One message in the list. */
-export function MessageItem({ message, compact, wrapAuthor = (trigger) => trigger }: MessageItemProps) {
+export function MessageItem({
+  message,
+  compact,
+  wrapAuthor = (trigger) => trigger,
+  toolbar,
+  editor,
+  onToggleReaction,
+}: MessageItemProps) {
+  // Shown on hover, in the top right corner. Kept visible while its emoji picker is open.
+  const toolbarBox = toolbar && <Box className={classes.toolbar}>{toolbar}</Box>;
+
   if (message.system !== null) {
     return (
       <Group className={classes.root} gap="sm" wrap="nowrap" c="dimmed" py={4}>
+        {toolbarBox}
         <Box w={40} style={{ display: "flex", justifyContent: "center", flexShrink: 0 }}>
           <IconInfoCircle size={18} />
         </Box>
@@ -87,7 +107,8 @@ export function MessageItem({ message, compact, wrapAuthor = (trigger) => trigge
   );
 
   return (
-    <Box className={classes.root} data-compact={compact || undefined}>
+    <Box className={classes.root} data-compact={compact || undefined} data-editing={editor ? true : undefined}>
+      {!editor && toolbarBox}
       {message.reply && (
         <Group gap={6} wrap="nowrap" pl={50} c="dimmed" className={classes.reply}>
           <IconArrowForwardUp size={14} style={{ flexShrink: 0, transform: "scaleX(-1)" }} />
@@ -118,9 +139,11 @@ export function MessageItem({ message, compact, wrapAuthor = (trigger) => trigge
                 </Text>,
               )}
               {timestamp}
+              {message.pinned && <IconPinFilled size={12} aria-label="Pinned" style={{ flexShrink: 0 }} />}
             </Group>
           )}
-          {message.segments.length > 0 && (
+          {editor}
+          {!editor && message.segments.length > 0 && (
             <Text size="sm" className={classes.content}>
               {message.segments.map((segment, i) =>
                 segment.type === "mention" ? (
@@ -170,6 +193,7 @@ export function MessageItem({ message, compact, wrapAuthor = (trigger) => trigge
               </Paper>
             );
           })}
+          <Reactions reactions={message.reactions} onToggle={onToggleReaction} />
         </Box>
       </Group>
     </Box>

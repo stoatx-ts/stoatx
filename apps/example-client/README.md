@@ -4,7 +4,7 @@ An example Stoat client for user accounts, built with [React](https://react.dev)
 
 It shows how the pieces from the guides fit together in a real app. It isn't hosted anywhere: to try it, run it on your own machine and log in with your own account.
 
-> **Work in progress.** So far it covers logging in, the main layout with unread markers, reading and sending messages, friends, profiles, invites, settings, mutes and permissions. Message actions (reply, edit, react) come next.
+> **Work in progress.** It covers logging in, the main layout with unread markers, reading and sending messages with replies, reactions, editing and pins, friends, profiles, invites, settings, mutes and permissions.
 
 ## What it shows
 
@@ -22,6 +22,7 @@ It shows how the pieces from the guides fit together in a real app. It isn't hos
 - **Messages**: the latest page loads when a channel opens and older pages as you scroll up, in a virtualized list (react-virtuoso) that stays at the bottom as messages arrive. Messages are grouped by author, with day dividers, replies, mentions shown as names, role colours (gradients included), system messages ("Alice joined"), images and files. Images and avatars use the CDN's smaller previews, and images reserve their space before they load, so the list doesn't jump.
 - **Marking as read**: a channel is acked while its latest messages are on screen and the tab is visible, which clears its unread marker here and on your other devices.
 - **Sending**: Enter sends and Shift+Enter adds a line. Files can be attached with the paperclip, pasted, or dropped anywhere on the page. A failed send gives the message back.
+- **Message actions** on hover: react, reply (with or without a mention), edit in place, pin and delete. Each only shows when your permissions allow it, and reactions under a message can be clicked to add or remove yours.
 - **Typing indicators**, both ways: you show as typing while you type, and "Alice is typing…" shows above the composer.
 - **Friends**: online and all friends, incoming and sent requests, blocked users, and adding friends by username. The lists update as things change, also from the other side.
 - **Profiles**: clicking a name or avatar opens the user's profile, with their "about me", mutual servers and friends, and buttons to message, add, remove or block them.
@@ -83,7 +84,8 @@ The code is split so the client usage is easy to find. To learn `@stoatx/client`
 | `src/stoat/channels.ts`                    | Read helpers for the lists: servers, channels by category, DMs by recent activity, a name and icon for any channel, and which events change each | [Unread messages](https://stoatx-ts.github.io/stoatx/guide/user-accounts#unread-messages)                        |
 | `src/stoat/useServerSubscription.ts`       | Subscribes to the server on screen and renews it every 10 minutes and after reconnects                                                           | [Server presence](https://stoatx-ts.github.io/stoatx/guide/user-accounts#server-presence)                        |
 | `src/stoat/history.ts`                     | Loading a channel's history: the latest page on open, older pages on scroll, and starting over after a reconnect                                 |                                                                                                                  |
-| `src/stoat/messages.ts`                    | Messages as plain values for the list (author, colour, mentions, replies, attachments), and sending with files                                   | [Uploading files](https://stoatx-ts.github.io/stoatx/guide/browsers-and-runtimes#uploading-files-from-the-page)  |
+| `src/stoat/messages.ts`                    | Messages as plain values (author, colour, mentions, replies, reactions), what the user may do with them, and sending with files and replies      | [Uploading files](https://stoatx-ts.github.io/stoatx/guide/browsers-and-runtimes#uploading-files-from-the-page)  |
+| `src/stoat/emojis.ts`                      | Unicode and custom emojis for reactions, and what the picker offers                                                                              |                                                                                                                  |
 | `src/stoat/useAckWhileViewing.ts`          | Marks the open channel as read while its latest messages are on screen                                                                           | [Unread messages](https://stoatx-ts.github.io/stoatx/guide/user-accounts#unread-messages)                        |
 | `src/stoat/typing.ts`                      | Sending typing indicators while the user types, and who else is typing                                                                           | [Typing indicators](https://stoatx-ts.github.io/stoatx/guide/user-accounts#typing-indicators)                    |
 | `src/stoat/settings.ts` | Synced settings: the server order and folders the official client saves, and this app's theme                                   |
@@ -104,8 +106,9 @@ The code is split so the client usage is easy to find. To learn `@stoatx/client`
 | `src/features/settings/SettingsModal.tsx` | The theme and your logged-in devices; `useSyncedColorScheme.ts` applies the synced theme                                        |
 | `src/features/layout/PolicyChangesModal.tsx` | Asks to acknowledge policy changes after connecting                                                                             |
 | `src/features/channel/ChannelPage.tsx`     | An open channel: the message list, who's typing and the composer                                                                                 |                                                                                                                  |
-| `src/features/channel/MessageList.tsx`     | The virtualized message list: paging, following new messages, grouping, "Jump to present"                                                        |                                                                                                                  |
+| `src/features/channel/MessageList.tsx`     | The virtualized message list: paging, following new messages, grouping, the hover actions                                                        |                                                                                                                  |
 | `src/features/channel/Composer.tsx`        | Writing and sending, with attachments and typing                                                                                                 |                                                                                                                  |
+| `src/features/channel/MessageEditor.tsx`   | Editing a message in place                                                                                                                       |                                                                                                                  |
 | `src/features/channel/TypingLine.tsx`      | "Alice is typing…"                                                                                                                               |                                                                                                                  |
 | `src/features/channel/ServerIndexPage.tsx` | Opens a server's first text channel                                                                                                              |                                                                                                                  |
 
@@ -126,7 +129,8 @@ Nothing in the layout keeps its own copy of the client's data. Each part re-rend
 
 ### Known gaps
 
-- Messages are shown as plain text: no Markdown, embeds or reactions yet.
+- Messages are shown as plain text: no Markdown or embeds yet.
+- The emoji picker only offers a few common emojis and the server's custom ones.
 
 ## How logging in works
 

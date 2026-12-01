@@ -1,17 +1,36 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, Box, Button, Center, Loader } from "@mantine/core";
+import { Alert, Box, Button, Center, Group, Loader, Modal, Stack, Text } from "@mantine/core";
 import { useDocumentVisibility } from "@mantine/hooks";
 import { IconAlertCircle, IconArrowDown } from "@tabler/icons-react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
-import type { BaseChannel } from "@stoatx/client";
+import type { BaseChannel, Message } from "@stoatx/client";
 import { DayDivider } from "../../components/DayDivider";
 import { MessageItem } from "../../components/MessageItem";
+import { MessageToolbar } from "../../components/MessageToolbar";
 import { client } from "../../stoat/client";
 import { loadLatest, loadOlder, useHistory } from "../../stoat/history";
-import { getSortedMessages, MESSAGE_EVENTS, toMessageView, type MessageView } from "../../stoat/messages";
+import { PERMISSION_EVENTS } from "../../stoat/channels";
+import { getEmojiChoices } from "../../stoat/emojis";
+import {
+  getAllowedReactions,
+  getMessageActions,
+  getSortedMessages,
+  MESSAGE_EVENTS,
+  toggleReaction,
+  toMessageView,
+  type MessageView,
+} from "../../stoat/messages";
 import { useAckWhileViewing } from "../../stoat/useAckWhileViewing";
 import { useClientVersion } from "../../stoat/useClientVersion";
 import { UserPopover } from "../profile/UserPopover";
+import { useUserAction } from "../profile/useUserAction";
+import { MessageEditor } from "./MessageEditor";
+
+/** The message being replied to, as the composer shows it. */
+export interface ReplyTarget {
+  id: string;
+  authorName: string;
+}
 
 /**
  * Virtuoso keeps the scroll position when items are added at the top if the index of the first
@@ -62,8 +81,20 @@ function isFollowUp(message: MessageView, previous: MessageView | undefined): bo
  * A channel's messages: loads the latest page on open and older pages when scrolling up, follows
  * new messages while at the bottom, and marks the channel read while its end is on screen.
  */
-export function MessageList({ channel, start }: { channel: BaseChannel; start: ReactNode }) {
+interface MessageListProps {
+  channel: BaseChannel;
+  /** Shown above the first message once the start of the channel is reached. */
+  start: ReactNode;
+  onReply: (target: ReplyTarget) => void;
+}
+
+export function MessageList({ channel, start, onReply }: MessageListProps) {
   const history = useHistory(channel.id);
+  // The actions offered depend on the user's permissions, which can change while the list is open.
+  useClientVersion([...PERMISSION_EVENTS, "channelUpdate", "serverUpdate"]);
+  const { run } = useUserAction();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Message | null>(null);
   // Re-render when messages arrive, change or go away. Pages loaded by fetchMany() don't emit
   // events, so `history` (which changes when a page arrives) is a dependency below too.
   const version = useClientVersion(MESSAGE_EVENTS);
@@ -114,6 +145,38 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
   }, [history.status]);
 
   useAckWhileViewing(channel, history.status === "loaded" && atBottom && visible);
+
+  // The emoji picker's choices, shared by every message without its own restrictions.
+  const emojiChoices = useMemo(() => getEmojiChoices(channel, null), [channel]);
+
+  function remove(message: Message) {
+    void run(`delete:${message.id}`, "Couldn't delete the message", () => message.delete());
+  }
+
+  /** The hover toolbar for a message, with only the actions the user may take. */
+  function toolbarFor(view: MessageView, message: Message) {
+    const can = getMessageActions(message);
+    if (!can.react && !can.reply && !can.edit && !can.delete && !can.pin) return undefined;
+    const allowed = getAllowedReactions(message);
+    return (
+      <MessageToolbar
+        pinned={view.pinned}
+        emojiChoices={can.react ? (allowed ? getEmojiChoices(channel, allowed) : emojiChoices) : undefined}
+        onReact={(emoji) => void run(`react:${view.id}`, "Couldn't react", () => toggleReaction(message, emoji))}
+        onReply={can.reply ? () => onReply({ id: view.id, authorName: view.authorName }) : undefined}
+        onEdit={can.edit ? () => setEditingId(view.id) : undefined}
+        onTogglePin={
+          can.pin
+            ? () =>
+                void run(`pin:${view.id}`, view.pinned ? "Couldn't unpin" : "Couldn't pin", () =>
+                  view.pinned ? message.unpin() : message.pin(),
+                )
+            : undefined
+        }
+        onDelete={can.delete ? (skipConfirm) => (skipConfirm ? remove(message) : setConfirmDelete(message)) : undefined}
+      />
+    );
+  }
 
   if (history.status === "error") {
     return (
@@ -196,6 +259,21 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
                       ),
                     }
                   : {})}
+                {...(() => {
+                  const structure = channel.messages.cache.get(message.id);
+                  if (!structure) return {};
+                  return {
+                    toolbar: toolbarFor(message, structure),
+                    editor:
+                      editingId === message.id ? (
+                        <MessageEditor message={structure} onDone={() => setEditingId(null)} />
+                      ) : undefined,
+                    onToggleReaction: getMessageActions(structure).react
+                      ? (emoji: string) =>
+                          void run(`react:${message.id}`, "Couldn't react", () => toggleReaction(structure, emoji))
+                      : undefined,
+                  };
+                })()}
               />
             </div>
           );
@@ -216,6 +294,31 @@ export function MessageList({ channel, start }: { channel: BaseChannel; start: R
           Jump to present
         </Button>
       )}
+
+      <Modal opened={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete message?" size="sm">
+        <Stack>
+          <Text size="sm" lineClamp={4} style={{ whiteSpace: "pre-wrap" }}>
+            {confirmDelete?.content || "This message"}
+          </Text>
+          <Text size="xs" c="dimmed">
+            Tip: hold Shift when clicking delete to skip this.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setConfirmDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              color="red"
+              onClick={() => {
+                if (confirmDelete) remove(confirmDelete);
+                setConfirmDelete(null);
+              }}
+            >
+              Delete
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Box>
   );
 }

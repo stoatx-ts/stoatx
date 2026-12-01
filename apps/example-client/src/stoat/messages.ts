@@ -1,5 +1,6 @@
 import { AttachmentBuilder, type BaseChannel, type Message, type SystemMessage } from "@stoatx/client";
 import { client } from "./client";
+import { emojiImageUrl, emojiName } from "./emojis";
 import type { ClientEventName } from "./watch";
 
 /**
@@ -13,6 +14,10 @@ export const MESSAGE_EVENTS: ClientEventName[] = [
   "messageUpdate",
   "messageDelete",
   "messageDeleteBulk",
+  // Reactions being added and removed.
+  "messageReact",
+  "messageUnreact",
+  "messageRemoveReaction",
   // Names, avatars and role colours of the authors.
   "userUpdate",
   "serverMemberUpdate",
@@ -70,6 +75,23 @@ export interface MessageView {
   attachments: AttachmentView[];
   /** The first message this one replies to, if it's cached. */
   reply: { authorName: string; text: string } | null;
+  /** The raw text, for editing. */
+  content: string;
+  pinned: boolean;
+  /** Reactions, in the order they were first added. */
+  reactions: ReactionView[];
+}
+
+export interface ReactionView {
+  /** A Unicode emoji, or a custom emoji's ID. */
+  emoji: string;
+  /** For custom emojis: the image to show. `null` for Unicode emojis, which are shown as text. */
+  imageUrl: string | null;
+  /** The emoji's name, for the tooltip. */
+  name: string;
+  count: number;
+  /** Whether the logged-in user is one of them. */
+  mine: boolean;
 }
 
 /** The name, avatar and colour to show for a message's author. */
@@ -202,7 +224,59 @@ export function toMessageView(message: Message): MessageView {
           text: replyTo.content ?? (replyTo.attachments.length > 0 ? "Attachment" : ""),
         }
       : null,
+    content: message.content ?? "",
+    pinned: !!message.pinned,
+    reactions: Object.entries(message.reactions ?? {})
+      .filter(([, userIds]) => userIds.length > 0)
+      .map(([emoji, userIds]) => ({
+        emoji,
+        imageUrl: emojiImageUrl(emoji),
+        name: emojiName(emoji),
+        count: userIds.length,
+        mine: !!client.user && userIds.includes(client.user.id),
+      })),
   };
+}
+
+/** What the logged-in user may do with a message, from their permissions in its channel. */
+export interface MessageActions {
+  react: boolean;
+  reply: boolean;
+  edit: boolean;
+  delete: boolean;
+  pin: boolean;
+}
+
+export function getMessageActions(message: Message): MessageActions {
+  const channel = message.channel;
+  const permissions = channel?.permissions;
+  const own = message.authorId === client.user?.id;
+  const system = message.authorId === SYSTEM_AUTHOR_ID || message.system !== null;
+  const manage = !!permissions?.has("ManageMessages");
+  return {
+    // Messages can limit reactions to a set chosen by their author.
+    react: !system && !!permissions?.has("React"),
+    reply: !system && !!permissions?.has("SendMessage"),
+    // Only the author can edit; anyone can delete their own, moderators anyone's.
+    edit: own && !system,
+    delete: own || manage,
+    pin: !system && manage,
+  };
+}
+
+/**
+ * Emojis a message can be reacted with: all of them, unless its author restricted reactions to
+ * a set (`message.interactions`), in which case only those.
+ */
+export function getAllowedReactions(message: Message): string[] | null {
+  return message.interactions?.restrictReactions ? message.interactions.reactions : null;
+}
+
+/** Adds the user's reaction, or removes it if they already reacted with that emoji. */
+export async function toggleReaction(message: Message, emoji: string): Promise<void> {
+  const mine = !!client.user && (message.reactions?.[emoji] ?? []).includes(client.user.id);
+  if (mine) await message.removeReaction(emoji);
+  else await message.react(emoji);
 }
 
 /**
@@ -211,10 +285,17 @@ export function toMessageView(message: Message): MessageView {
  *
  * See https://stoatx-ts.github.io/stoatx/guide/browsers-and-runtimes#uploading-files-from-the-page
  */
-export async function sendMessage(channel: BaseChannel, content: string, files: File[]): Promise<void> {
+export async function sendMessage(
+  channel: BaseChannel,
+  content: string,
+  files: File[],
+  /** The message being replied to, and whether to notify its author. */
+  replyTo?: { id: string; mention: boolean },
+): Promise<void> {
   const text = content.trim();
   await channel.send({
     ...(text ? { content: text } : {}),
     ...(files.length > 0 ? { attachments: files.map((file) => new AttachmentBuilder(file, file.name)) } : {}),
+    ...(replyTo ? { replies: [{ id: replyTo.id, mention: replyTo.mention }] } : {}),
   });
 }

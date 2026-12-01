@@ -1,4 +1,4 @@
-import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { ActionIcon, FileButton, Group, Paper, Pill, Stack, Text, Textarea } from "@mantine/core";
 import { Dropzone } from "@mantine/dropzone";
 import { notifications } from "@mantine/notifications";
@@ -7,6 +7,8 @@ import type { BaseChannel } from "@stoatx/client";
 import { describeError } from "../../stoat/errors";
 import { MAX_MESSAGE_LENGTH, sendMessage } from "../../stoat/messages";
 import { useTypingNotifier } from "../../stoat/typing";
+import { ReplyBar } from "../../components/ReplyBar";
+import type { ReplyTarget } from "./MessageList";
 
 /**
  * Writing and sending a message: Enter sends, Shift+Enter adds a line. Files can be attached with
@@ -19,14 +21,27 @@ interface ComposerProps {
   canSend: boolean;
   /** Without permission to upload, files can't be attached, pasted or dropped. */
   canUpload: boolean;
+  /** The message being replied to, from its "Reply" button. */
+  reply: ReplyTarget | null;
+  onCancelReply: () => void;
 }
 
-export function Composer({ channel, placeholder, canSend, canUpload }: ComposerProps) {
+export function Composer({ channel, placeholder, canSend, canUpload, reply, onCancelReply }: ComposerProps) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const typing = useTypingNotifier(channel);
   const input = useRef<HTMLTextAreaElement>(null);
+  // Whether the reply notifies its author. On by default, like in the official client.
+  const [mention, setMention] = useState(true);
+
+  // Clicking "Reply" moves the cursor here, ready to type.
+  useEffect(() => {
+    if (reply) {
+      setMention(true);
+      input.current?.focus();
+    }
+  }, [reply?.id]);
 
   const addFiles = (added: File[]) => {
     if (added.length > 0) setFiles((current) => [...current, ...added]);
@@ -36,13 +51,15 @@ export function Composer({ channel, placeholder, canSend, canUpload }: ComposerP
     if (sending || (!text.trim() && files.length === 0)) return;
     const content = text;
     const attached = files;
+    const replyTo = reply ? { id: reply.id, mention } : undefined;
     // Clear straight away; the message shows up in the list through `messageCreate`.
     setText("");
     setFiles([]);
     typing.stop();
     setSending(true);
     try {
-      await sendMessage(channel, content, attached);
+      await sendMessage(channel, content, attached, replyTo);
+      if (replyTo) onCancelReply();
     } catch (error) {
       // Give the message back, so nothing is lost.
       setText(content);
@@ -55,6 +72,11 @@ export function Composer({ channel, placeholder, canSend, canUpload }: ComposerP
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape" && reply) {
+      event.preventDefault();
+      onCancelReply();
+      return;
+    }
     // isComposing: Enter confirms a word in input methods for e.g. Japanese; don't send then.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
@@ -85,6 +107,15 @@ export function Composer({ channel, placeholder, canSend, canUpload }: ComposerP
           <Text size="lg">Drop files to attach them</Text>
         </Stack>
       </Dropzone.FullScreen>
+
+      {reply && (
+        <ReplyBar
+          authorName={reply.authorName}
+          mention={mention}
+          onMentionChange={setMention}
+          onCancel={onCancelReply}
+        />
+      )}
 
       {files.length > 0 && (
         <Paper withBorder p="xs">

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Box, EmptyState, Stack } from "@mantine/core";
 import { Navigate, useParams } from "react-router";
 import { TextChannel } from "@stoatx/client";
@@ -8,7 +9,7 @@ import { client } from "../../stoat/client";
 import { useClientVersion } from "../../stoat/useClientVersion";
 import { paths } from "../../routes";
 import { Composer } from "./Composer";
-import { MessageList } from "./MessageList";
+import { MessageList, type ReplyTarget } from "./MessageList";
 import { TypingLine } from "./TypingLine";
 
 /**
@@ -21,6 +22,9 @@ export function ChannelPage() {
   // PERMISSION_EVENTS: losing access to the channel (or the right to post) while it's open.
   useClientVersion(["channelUpdate", "channelDelete", "serverDelete", "userUpdate", ...PERMISSION_EVENTS]);
   const { serverId, channelId } = useParams();
+  // The message being replied to. Remembered with its channel, so it doesn't follow the user
+  // to another one.
+  const [reply, setReply] = useState<(ReplyTarget & { channelId: string }) | null>(null);
   const channel = channelId ? client.channels.cache.get(channelId) : undefined;
 
   // The URL might point to a channel that's gone, that doesn't belong where the URL says, or that
@@ -55,6 +59,7 @@ export function ChannelPage() {
       <MessageList
         key={channel.id}
         channel={channel}
+        onReply={(target) => setReply({ ...target, channelId: channel.id })}
         start={
           <EmptyState
             icon={<ChannelIcon kind={summary.kind} size={32} />}
@@ -74,6 +79,8 @@ export function ChannelPage() {
           placeholder={placeholder}
           canSend={channel.permissions.has("SendMessage")}
           canUpload={channel.permissions.has("UploadFiles")}
+          reply={reply?.channelId === channel.id ? reply : null}
+          onCancelReply={() => setReply(null)}
         />
       </Box>
     </Stack>
