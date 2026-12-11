@@ -1,7 +1,9 @@
 name: "Lint PR"
 
+# Only reads the PR title, so `pull_request` with a read-only token is enough, including for forks.
+# GitHub blocks `pull_request_target` by default in public repositories since December 2026.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - reopened
