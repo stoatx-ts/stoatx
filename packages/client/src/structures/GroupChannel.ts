@@ -24,6 +24,7 @@ export class GroupChannel extends BaseChannel {
   /**
    * What the group's members (other than the owner) may do, or `null` for the defaults.
    * Viewing the group and reading its history are always allowed.
+   * @since 1.1.0
    */
   public defaultPermissions: bigint | null = null;
   public createdAt!: Date;

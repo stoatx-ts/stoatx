@@ -15,7 +15,10 @@ export class TextChannel extends BaseChannel {
   public serverId!: string;
   /** The channel's override for everyone: `a` is allowed, `d` denied. */
   public defaultPermissions?: { a: number; d: number } | null | undefined;
-  /** The channel's overrides per role, by role ID: `a` is allowed, `d` denied. */
+  /**
+   * The channel's overrides per role, by role ID: `a` is allowed, `d` denied.
+   * @since 1.1.0
+   */
   public rolePermissions: Record<string, { a: number; d: number }> = {};
   public description?: string | null | undefined;
   public icon?: Attachment | null;

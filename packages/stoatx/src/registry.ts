@@ -263,6 +263,7 @@ export class CommandRegistry {
 
   /**
    * Files that threw while loading during the last discovery run.
+   * @since 1.1.0
    */
   getFailedFiles(): readonly string[] {
     return this.failedFiles;

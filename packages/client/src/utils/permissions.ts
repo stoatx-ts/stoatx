@@ -30,7 +30,9 @@ export const PermissionFlags = {
   Masquerade: 1n << 28n,
   React: 1n << 29n,
   BypassSlowmode: 1n << 39n,
+  /** @since 1.1.0 */
   ViewAuditLogs: 1n << 40n,
+  /** @since 1.1.0 */
   UseExternalEmojis: 1n << 41n,
 
   // Voice permissions
