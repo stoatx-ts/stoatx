@@ -8,4 +8,4 @@ gh = "2.92.0"
 
 [tasks.ci]
 description = "Task group for CI checks"
-depends = ["build", "build:check", "format", "test"]
+depends = ["build", "build:check", "api:since", "format", "test"]
