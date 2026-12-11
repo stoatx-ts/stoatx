@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [build, build:check, format, test]
+        task: [build, build:check, "api:since", format, test]
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2

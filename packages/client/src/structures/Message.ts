@@ -69,6 +69,7 @@ export class Message extends Base {
    * What a system message is about, e.g. `{ type: "user_joined", id }` or
    * `{ type: "message_pinned", id, by }`. `null` for messages written by a user or bot.
    * System messages have no content, and their author ID is all zeros.
+   * @since 1.1.0
    */
   public system: SystemMessage | null = null;
 

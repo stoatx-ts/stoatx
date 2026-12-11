@@ -94,12 +94,18 @@ export class Role extends Base {
     return new Permissions(this._permissions);
   }
 
-  /** The permissions this role takes away from its members. */
+  /**
+   * The permissions this role takes away from its members.
+   * @since 1.1.0
+   */
   public get deniedPermissions(): Permissions {
     return new Permissions(this._deniedPermissions);
   }
 
-  /** The role's override: the permissions it allows, then the ones it denies. */
+  /**
+   * The role's override: the permissions it allows, then the ones it denies.
+   * @since 1.1.0
+   */
   public get permissionOverride(): PermissionOverride {
     return { allow: this._permissions, deny: this._deniedPermissions };
   }

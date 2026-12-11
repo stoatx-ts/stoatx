@@ -9,7 +9,10 @@ import { PermissionFlags } from "./permissions";
  * `channel.permissions` and `channel.permissionsFor(user)` instead of calling these directly.
  */
 
-/** Permissions that are added (`allow`) and then removed (`deny`) by a role or channel override. */
+/**
+ * Permissions that are added (`allow`) and then removed (`deny`) by a role or channel override.
+ * @since 1.1.0
+ */
 export interface PermissionOverride {
   allow: bigint;
   deny: bigint;
@@ -17,13 +20,22 @@ export interface PermissionOverride {
 
 const { ViewChannel, ReadMessageHistory } = PermissionFlags;
 
-/** What a timed-out member keeps. */
+/**
+ * What a timed-out member keeps.
+ * @since 1.1.0
+ */
 export const ALLOW_IN_TIMEOUT = ViewChannel | ReadMessageHistory;
 
-/** Read-only access, e.g. to a DM with someone the user can't message. */
+/**
+ * Read-only access, e.g. to a DM with someone the user can't message.
+ * @since 1.1.0
+ */
 export const DEFAULT_PERMISSION_VIEW_ONLY = ViewChannel | ReadMessageHistory;
 
-/** The base set of permissions for a conversation. */
+/**
+ * The base set of permissions for a conversation.
+ * @since 1.1.0
+ */
 export const DEFAULT_PERMISSION =
   DEFAULT_PERMISSION_VIEW_ONLY |
   PermissionFlags.SendMessage |
@@ -35,16 +47,25 @@ export const DEFAULT_PERMISSION =
   PermissionFlags.Listen |
   PermissionFlags.Video;
 
-/** What participants can do in a DM, and in a group without its own permissions. */
+/**
+ * What participants can do in a DM, and in a group without its own permissions.
+ * @since 1.1.0
+ */
 export const DEFAULT_PERMISSION_DIRECT_MESSAGE =
   DEFAULT_PERMISSION | PermissionFlags.ManageChannel | PermissionFlags.React | PermissionFlags.Masquerade;
 
-/** Turns the API's `{ a, d }` override into a {@link PermissionOverride}. Missing means no change. */
+/**
+ * Turns the API's `{ a, d }` override into a {@link PermissionOverride}. Missing means no change.
+ * @since 1.1.0
+ */
 export function toPermissionOverride(raw: { a: number; d: number } | null | undefined): PermissionOverride {
   return { allow: BigInt(raw?.a ?? 0), deny: BigInt(raw?.d ?? 0) };
 }
 
-/** Applies an override: its allowed permissions are added, then its denied ones removed. */
+/**
+ * Applies an override: its allowed permissions are added, then its denied ones removed.
+ * @since 1.1.0
+ */
 export function applyOverride(value: bigint, override: PermissionOverride): bigint {
   return (value | override.allow) & ~override.deny;
 }
@@ -70,6 +91,7 @@ function rolesLowestFirst(member: Member): Role[] {
  * A member's permissions in their server, before any channel overrides: the server's default
  * permissions, then each role's override, lowest role first. The owner has every permission;
  * a timed-out member keeps only {@link ALLOW_IN_TIMEOUT}.
+ * @since 1.1.0
  */
 export function calculateServerPermissions(member: Member): bigint {
   const server = member.server;
@@ -96,6 +118,7 @@ export function calculateServerPermissions(member: Member): bigint {
  *   keeps only {@link ALLOW_IN_TIMEOUT}, and without `ViewChannel` there are no permissions at all.
  *
  * Users that aren't cached, or aren't in the channel, have no permissions.
+ * @since 1.1.0
  */
 export function calculateChannelPermissions(client: Client, channel: BaseChannel, userId: string): bigint {
   if (client.users.cache.get(userId)?.privileged) return PermissionFlags.GrantAllSafe;

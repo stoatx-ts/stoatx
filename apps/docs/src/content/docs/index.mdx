@@ -1,0 +1,37 @@
+---
+title: Stoatx
+description: A fully-typed, memory-efficient client library for the Stoat API, with a command framework and voice support.
+template: splash
+editUrl: false
+hero:
+  tagline: A high-performance, fully-typed, and memory-efficient client library for the Stoat API.
+  actions:
+    - text: Get started
+      link: /stoatx/guide/intro/
+      icon: right-arrow
+    - text: API reference
+      link: /stoatx/docs/client/
+      icon: open-book
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+```bash
+pnpm add @stoatx/client
+```
+
+<CardGrid>
+  <Card title="@stoatx/client" icon="rocket">
+    Connect bots and user accounts to Stoat. Works in Node.js, browsers, Deno and Bun.
+  </Card>
+  <Card title="stoatx" icon="puzzle">
+    A framework for bots: commands and events as decorated classes, with dependency injection.
+  </Card>
+  <Card title="@stoatx/voice-node" icon="seti:audio">
+    Join calls from Node.js and play audio files or streams.
+  </Card>
+  <Card title="@stoatx/voice-browser" icon="laptop">
+    Join calls from a web app with the user's microphone and speakers.
+  </Card>
+</CardGrid>

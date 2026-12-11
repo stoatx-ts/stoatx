@@ -97,6 +97,7 @@ export abstract class BaseChannel extends Base {
    * What the logged-in user can do in this channel, with the channel's overrides applied.
    * @example
    * if (channel.permissions.has("SendMessage")) showComposer();
+   * @since 1.1.0
    */
   public get permissions(): Permissions {
     return this.client.user ? this.permissionsFor(this.client.user.id) : new Permissions(0n);
@@ -109,6 +110,7 @@ export abstract class BaseChannel extends Base {
    * @param user The user, their ID, or their server member.
    * @example
    * const canSee = channel.permissionsFor(member).has("ViewChannel");
+   * @since 1.1.0
    */
   public permissionsFor(user: UserResolvable | Member): Permissions {
     const id = typeof user === "string" ? user : user.id;

@@ -61,6 +61,7 @@ export class Attachment extends Base {
    * set per tag (1280×1280 for attachments, 128×128 for avatars and icons by default).
    * For files that aren't images, and animated images outside avatars and icons, the CDN
    * redirects to the original file. Avatar and icon previews aren't animated.
+   * @since 1.1.0
    */
   public get previewURL(): string {
     return `${this.cdn}/${this.tag}/${this.id}`;

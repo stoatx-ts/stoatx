@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Build the documentation site, and the packages it documents"
+#MISE depends=["install:frozen"]
+set -e
+
+pnpm --filter "@stoatx/docs..." build
