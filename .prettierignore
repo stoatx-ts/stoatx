@@ -6,11 +6,7 @@ pnpm-lock.yaml
 **/CHANGELOG.md
 **/README.md
 **/LICENSE
-# Ignore generated API documentation
-apps/docs/docs
-apps/docs/api_versioned_docs
-apps/docs/api_versions.json
-
-# Ignore Docusaurus build output (just to be safe)
-apps/docs/build
-apps/docs/.docusaurus
+# Documentation site: generated API reference and build output
+apps/docs/src/content/docs/docs
+apps/docs/dist
+apps/docs/.astro

@@ -9,8 +9,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -18,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    name: Build
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
@@ -27,18 +26,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - uses: jdx/mise-action@v2
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Get pnpm store path
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
         with:
-          node-version: "24"
-          cache: "pnpm"
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Builds the packages first: the docs generate the API reference from them.
       - name: Build packages and docs
         run: pnpm run build
 
@@ -46,7 +50,7 @@ jobs:
         run: pnpm run coverage
 
       - name: Inject Coverage into Docs
-        run: mv -f coverage ./apps/docs/build/coverage
+        run: mv -f coverage ./apps/docs/dist/coverage
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -54,7 +58,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "./apps/docs/build"
+          path: "./apps/docs/dist"
 
   deploy:
     environment:
@@ -62,6 +66,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

@@ -1,0 +1,12 @@
+/* The green accent from the previous site. */
+:root {
+  --sl-color-accent-low: #0d3a2f;
+  --sl-color-accent: #1fa588;
+  --sl-color-accent-high: #a6f0dc;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #c9f0e0;
+  --sl-color-accent: #277148;
+  --sl-color-accent-high: #1a3d28;
+}

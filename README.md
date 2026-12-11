@@ -13,7 +13,7 @@ For guides, API references, and examples, visit the **[Stoatx Documentation](htt
 This repository is a monorepo managed using modern Node tooling. It contains both the core libraries and example applications.
 
 - **`apps/bot`** — A sample bot built using the `stoatx` command handler and `@stoatx/client`. This serves as mostly a testing ground for new features and a reference implementation for users.
-- **`apps/docs`** — Documentation site for the Stoatx ecosystem.
+- **`apps/docs`** — Documentation site for the Stoatx ecosystem, built with Starlight. Run it locally with `mise run dev:docs`.
 - **`apps/example-client`** — An example Stoat client for user accounts, built with React, Mantine and `@stoatx/client`. It isn't hosted: run it locally with `mise run dev:example-client`.
 - **`packages/client`** (`@stoatx/client`) — The core REST and WebSocket API wrapper.
 - **`packages/stoatx`** (`stoatx`) — The decorator-based command framework.

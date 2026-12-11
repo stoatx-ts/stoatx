@@ -2,4 +2,6 @@
 #MISE description="Start the documentation site locally"
 set -e
 
+# The API reference is generated from the packages, which TypeDoc reads through their build output.
+pnpm --filter "@stoatx/docs^..." build
 pnpm run -F @stoatx/docs start
